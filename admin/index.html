@@ -35,6 +35,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #1F2A
 .grp{margin:8px 0}.grp summary{font-weight:700}
 .mini{min-height:44px;font-size:18px;margin-top:6px}
 button.sec.mini{margin-right:0}
+.badge{display:inline-block;background:#E4F0E8;color:#1F4D38;border-radius:8px;padding:0 10px;font-weight:700;font-size:16px;margin:0 6px 6px 0}
+.badge.h{background:#F6E6DC;color:#7A3A0E}
+.entry{border-top:2px solid var(--line);margin-top:10px;padding-top:8px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -128,25 +131,47 @@ async function gh(path) {  // 非公開リポジトリのファイルを、鍵�
 const get = name => gh("data/" + name + ".json");
 function show(id) { ["login", "unlock", "app"].forEach(x => $(x).hidden = x !== id); }
 
-function renderPending(items) {
+const CATS = {hours: ["営業時間・休館日", 0], event: ["イベント", 1], price: ["料金", 2], new: ["新しいスポット・施設", 3]};
+let OOF = null;
+const prio = i => { const p = (i.categories || []).filter(c => c in CATS).map(c => CATS[c][1]); return p.length ? Math.min(...p) : 8; };
+function markDone(ids, items) {
+  ids.forEach(x => { if (!done.includes(x)) done.push(x); });
+  try { localStorage.setItem(DONE, JSON.stringify(done)); } catch (e) {}
+  renderPending(items);
+}
+function entryBox(i, items) {  // 公式ページ1つ分の変更
+  const e = mk("div", "entry");
+  e.append(mk("p", "sub", i.date + " / 公式ページ: " + i.url));
+  if (i.kind === "change") e.append(mk("p", "sub", "判定の確かさ: " + i.confidence + "(" + (i.reason || "") + ")"));
+  (i.changes || []).forEach(x => e.append(mk("div", "d add", x.item + ":" + (x.old || "なし") + " → " + (x.new || ""))));
+  const dt = mk("details"); dt.append(mk("summary", "sub", "公式サイトの変更を見る"));
+  i.diff.forEach(l => dt.append(mk("div", "d " + (l[0] === "+" ? "add" : "del"), l.slice(1)))); e.append(dt);
+  const a = mk("a", "btn", "公式サイトを開く"); a.href = i.url; a.target = "_blank"; a.rel = "noopener"; e.append(a);
+  if (i.proposal) { const pb = mk("button", "", "書き換え案とプレビューを見る"); pb.onclick = () => openPreview(i, e); e.append(pb); }
+  const b = mk("button", "sec", "確認した"); b.onclick = () => markDone([i.id], items); e.append(b);
+  return e;
+}
+function renderPending(items) {  // ガイドのページごとに1枚のカードにまとめ、営業時間・休館日、イベント、料金、新しいスポットの順に並べる
   const list = $("list"); list.replaceChildren();
   const todo = items.filter(i => !done.includes(i.id)).reverse();
   $("count").textContent = todo.length + "件";
-  $("status").textContent = todo.length ? "公式サイトに変更が見つかりました" : "確認待ちはありません";
-  todo.forEach(i => {
-    const t = i.target, label = i.kind === "error" ? "読み込みエラー" : t === "NEW" ? "新しい施設の候補" : t === "UNKNOWN" ? "更新するページを判定できませんでした" : t;
-    const c = mk("div", "card");
-    c.append(mk("h2", "", label), mk("p", "sub", i.date + " / 参照サイト: " + i.url));
-    if (i.kind === "change") c.append(mk("p", "sub", "判定の確かさ: " + i.confidence + "(" + (i.reason || "") + ")"));
-    (i.changes || []).forEach(x => c.append(mk("div", "d add", x.item + ":" + (x.old || "なし") + " → " + (x.new || ""))));
-    const dt = mk("details"); dt.append(mk("summary", "sub", "公式サイトの変更を見る"));
-    i.diff.forEach(l => dt.append(mk("div", "d " + (l[0] === "+" ? "add" : "del"), l.slice(1))));
-    c.append(dt);
-    const a = mk("a", "btn", "公式サイトを開く"); a.href = i.url; a.target = "_blank"; a.rel = "noopener";
-    const b = mk("button", "", "確認した");
-    b.onclick = () => { done.push(i.id); try { localStorage.setItem(DONE, JSON.stringify(done)); } catch (e) {} renderPending(items); };
-    if (i.proposal) { const pb = mk("button", "", "書き換え案とプレビューを見る"); pb.onclick = () => openPreview(i, c); c.append(pb); }
-    c.append(b, a); list.append(c);
+  $("status").textContent = todo.length ? "営業時間・イベントなどの変更が見つかりました" : "確認待ちはありません";
+  const cnt = {}; todo.forEach(i => (i.categories || []).forEach(c => cnt[c] = (cnt[c] || 0) + 1));
+  const parts = Object.keys(CATS).map(c => CATS[c][0] + " " + (cnt[c] || 0) + "件");
+  if (OOF !== null) parts.push("対象外 " + OOF + "件(前回の実行。表示しません)");
+  list.append(mk("p", "sub", parts.join(" / ")));
+  const groups = {};
+  todo.forEach(i => { const k = i.kind === "error" ? "~error" : (i.categories || []).includes("mass") ? "~mass" : (i.target || "UNKNOWN"); (groups[k] = groups[k] || []).push(i); });
+  const rank = k => k === "~error" ? -1 : k === "~mass" ? 99 : Math.min(...groups[k].map(prio));
+  Object.keys(groups).sort((x, y) => rank(x) - rank(y) || x.localeCompare(y)).forEach(k => {
+    const g = groups[k], c = mk("div", "card"), cs = [];
+    g.forEach(i => (i.categories || []).forEach(x => { if (x in CATS && !cs.includes(x)) cs.push(x); }));
+    const label = k === "~error" ? "読み込みエラー" : k === "~mass" ? "一斉変更(サイト全体の変更の可能性)" : k === "NEW" ? "新しい施設の候補" : k === "UNKNOWN" ? "更新するページを判定できませんでした" : k;
+    c.append(mk("h2", "", label));
+    cs.sort((x, y) => CATS[x][1] - CATS[y][1]).forEach(x => c.append(mk("span", "badge" + (x === "hours" ? " h" : ""), CATS[x][0])));
+    g.forEach(i => c.append(entryBox(i, items)));
+    if (g.length > 1) { const all = mk("button", "sec", "このページの分を、まとめて確認した"); all.onclick = () => markDone(g.map(i => i.id), items); c.append(all); }
+    list.append(c);
   });
 }
 async function openPreview(i, card) {  // 書き換え案を、変更前・変更後の見た目で確認する
@@ -192,7 +217,7 @@ function renderLast(runs) {  // 最後のチェックの日時と種類
   else if (Date.now() - new Date(r.finished_at).getTime() > 36 * 3600 * 1000)
     el.append(mk("div", "err", "最後のチェックから36時間以上たっています。自動実行が止まっていないか、Actionsを確認してください。"));
 }
-const GUIDE_REPO = "asuka-travel-guide/asuka-travel-guide.github.io";  // 公開リポジトリ名（独自ドメインでも変わらない）
+const GUIDE_REPO = "asuka-travel-guide/asuka-travel-guide.github.io";  // 公開リポジトリ名(独自ドメインでも変わらない)
 function renderAudit(a) {  // ガイドのホームページの点検結果(リンク切れ・コード不備)
   const box = $("audit");
   if (!a) { box.firstChild.textContent = "ホームページの点検(まだ実行されていません)"; return; }
@@ -223,7 +248,7 @@ function renderLog(runs) {
   const box = $("log");
   box.append(mk("p", "sub", r.date + (r.mode === "weekly" ? "(週1の全体チェック)" : "(毎日チェック)") + " / AI判定 " + (r.ai_calls || 0) + "回"));
   r.sites.forEach(s => box.append(mk("div", "d", s.error ? s.url + ":読み込みエラー" :
-    s.url + " ― " + s.pages + "ページ(上限" + s.max_pages + ")、最も深い階層 " + s.depth_reached + "、変更 " + s.changes + "件" +
+    s.url + " ― " + s.pages + "ページ(上限" + s.max_pages + ")、最も深い階層 " + s.depth_reached + "、変更 " + s.changes + "件" + (s.out_of_focus ? "(うち対象外 " + s.out_of_focus + "件)" : "") +
     (s.filtered ? "(共通・頻繁に変わる部分として除外 " + s.filtered + "件)" : "") + (s.mass_guard ? " ★一斉変更" : "") + "、" + s.seconds + "秒" + (s.hit_page_limit ? " ★上限に達しました" : ""))));
 }
 function renderLinks(m) {
@@ -262,7 +287,7 @@ async function start() {
   show("app");
   try {
     const [pend, log, links, unl, off, aud] = await Promise.all(["pending", "crawl-log", "links", "unlinked", "official-pages", "audit"].map(get));
-    renderLast(log); renderAudit(aud);
+    renderLast(log); renderAudit(aud); OOF = log && log.length && log[log.length - 1].out_of_focus !== undefined ? log[log.length - 1].out_of_focus : null;
     if (pend === null) { $("status").textContent = "データが見つかりません。リポジトリ名と、最初の実行が済んでいるかを確認してください。"; return; }
     renderPending(pend); renderLog(log); renderLinks(links); renderUnlinked(unl, off);
   } catch (e) { $("status").textContent = e.message; $("status").className = "err"; }
