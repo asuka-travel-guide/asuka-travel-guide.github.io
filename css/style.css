@@ -399,14 +399,22 @@ nav a:hover {
   top: 100%;
   left: 0;
   transform: translateX(-50%);
-  width: 150px;
+  width: 190px;
   background: #fff;
   border: 1px solid var(--border-light);
   box-shadow: var(--shadow-md);
-  padding-top: 8px;
+  padding: 8px 0 6px;
+  border-radius: 0 0 8px 8px;
+  overflow: hidden;
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+/* メニューを開いている間、親項目の文字色で所属を示す */
+.dropdown:hover > a,
+.dropdown:focus-within > a {
+  color: var(--primary-color);
 }
 
 .dropdown-menu ul {
@@ -427,16 +435,35 @@ nav a:hover {
 }
 
 .dropdown-menu a {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
-  padding: 10px 20px;
+  min-height: 38px;
+  padding: 8px 14px 8px 18px;
   font-size: 14px;
   font-weight: 400;
   white-space: nowrap;
 }
 
+.dropdown-menu a::after {
+  content: "›";
+  flex: 0 0 auto;
+  margin-left: 14px;
+  color: #98a39a;
+  font-size: 18px;
+  line-height: 1;
+}
+
 .dropdown-menu a:hover {
   background: var(--bg-light-green);
+}
+
+/* 右側のプルダウンは親項目の右端に合わせ、画面内に収める */
+header nav > ul > .dropdown:nth-last-child(-n+2) > .dropdown-menu {
+  right: 0;
+  left: auto;
+  transform: none;
 }
 
 
@@ -1119,6 +1146,14 @@ footer p {
    white-space: nowrap;
   }
 
+ /* 2行ロゴ時は2行目を1行目の幅に収める */
+ header .logo-line:last-child,
+ header .logo-line:last-child > .logo-line {
+   display: inline-block;
+   transform: scaleX(0.8);
+   transform-origin: left center;
+  }
+
  header nav {
    flex: 0 0 auto;
   }
@@ -1143,6 +1178,19 @@ footer p {
  .dropdown:nth-last-child(-n+2) .dropdown-menu {
    left: auto;
    right: 0;
+   width: min(190px, calc(100vw - 20px));
+   transform: none;
+  }
+
+ header nav > ul > .dropdown > .dropdown-menu a {
+   min-height: 36px;
+   padding: 7px 12px;
+   font-size: 12px;
+  }
+
+ header nav > ul > .dropdown > .dropdown-menu a::after {
+   margin-left: 10px;
+   font-size: 17px;
   }
 
 }
