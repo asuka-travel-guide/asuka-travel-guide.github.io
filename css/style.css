@@ -716,7 +716,7 @@ header nav > ul > .dropdown:nth-last-child(-n+2) > .dropdown-menu {
 .gourmet-category,
 .stay-category {
   margin-bottom: 90px;
-  scroll-margin-top: 64px; /* PCヘッダー高さ(64px)に統一 */
+  scroll-margin-top: 67px; /* PCヘッダー高さ(64px)＋H2との余白3px */
 }
 
 
@@ -1267,7 +1267,10 @@ footer p {
   .toilet-category,
   .gourmet-category,
   .stay-category,
-  .spot-category,
+  .spot-category {
+    scroll-margin-top: 67px; /* ヘッダー(64px)＋H2との余白3px */
+  }
+
   .parking-map,
   .toilet-map,
   .link-card {
