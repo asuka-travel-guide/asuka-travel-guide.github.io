@@ -1212,15 +1212,24 @@ footer p {
 @media (max-width: 500px) {
 
 
- h1,
- h2 {
-  font-size: 18px;
-   }
-
-
-.lead,
-.explain{
-  font-size: 14px;
+ h2.section-title,
+ .model-course-container h2 {
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: var(--text-main);
+  box-sizing: border-box;
+  display: block;
+  width: max-content;
+  min-width: min(100%, 12em);
+  max-width: 100%;
+  padding: 0.35em 0.75em 0.35em 12px;
+  border-left: 25px solid var(--primary-color);
+  text-align: center;
+  white-space: nowrap;
+  margin-bottom: 5px;
+  /* 案2: 右下に落ちる薄い影 */
+  box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.16);
 }
 
 
@@ -1357,11 +1366,22 @@ footer p {
 
 /* コース見出し：左の太線で「ここから新しいコース」を明示 */
 .model-course-container h2 {
-  margin-bottom: 1.7em;   /* h2の高さ（font-size × line-height 1.7）と同じ余白。一覧ページのh2.section-titleと統一 */
-  padding-left: 12px;
-  border-left: 25px solid var(--primary-color);
+  font-size: 20px;
   font-weight: 400;
+  letter-spacing: 0.05em;
   color: var(--text-main);
+  box-sizing: border-box;
+  display: block;
+  width: max-content;
+  min-width: min(100%, 12em);
+  max-width: 100%;
+  padding: 0.35em 0.75em 0.35em 12px;
+  border-left: 25px solid var(--primary-color);
+  text-align: center;
+  white-space: nowrap;
+  margin-bottom: 5px;
+  /* 案2: 右下に落ちる薄い影 */
+  box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.16);
 }
 
 .model-course-map {
@@ -2187,17 +2207,27 @@ footer p {
   margin: auto 12px 0;              /* カードの下端にそろえる */
 }
 
-/* ========================================
-   一覧ページのH2（付箋風）
-   モデルコースのH2に合わせ、左の縦ラインのみ太さ5倍(25px)
-   ======================================== */
+/* 付箋にする見出しだけに適用 */
 h2.section-title {
-  padding-left: 12px;
+  box-sizing: border-box;
+  display: block;
+  width: max-content;
+  min-width: min(100%, 12em);
+  max-width: 100%;
+  padding: 0.35em 0.75em 0.35em 12px;
   border-left: 25px solid var(--primary-color);
+  text-align: center;
+  white-space: nowrap;
   font-weight: 400;
   color: var(--text-main);
-  margin-bottom: 1.7em;   /* h2の高さ（font-size × line-height 1.7）と同じ余白。PC約34px／スマホ約31px */
+  margin-bottom: 1.7em;
+  /* 案2: 右下に落ちる薄い影 */
+  box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.16);
 }
+@media (max-width: 560px) {
+  h2.section-title { white-space: normal; min-width: min(100%, 12em); }
+}
+
 
 /* トップページ よくある質問（FAQ） */
 #faq summary {
