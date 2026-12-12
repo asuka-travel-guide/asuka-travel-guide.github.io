@@ -72,6 +72,7 @@ button.sec.mini{margin-right:0}
 <div class="sum">確認待ち<b id="count">0件</b></div>
 <div id="list"></div>
 <details class="card" id="audit"><summary>ホームページの点検</summary></details>
+<details class="card" id="cands"><summary>紐づけ候補</summary></details>
 <details class="card" id="unlinked"><summary>紐づいていないガイドのページ</summary></details>
 <details class="card" id="links"><summary>公式ページとガイドの紐づけ</summary></details>
 <details class="card" id="log"><summary>チェックの記録(サイトごと)</summary></details>
@@ -256,14 +257,30 @@ function renderLog(runs) {
 function renderLinks(m) {
   if (!m) return; const box = $("links"), g = {};
   Object.keys(m).forEach(u => (g[m[u].target] = g[m[u].target] || []).push(u));
-  box.append(mk("p", "sub", "ガイドのページ " + Object.keys(g).length + "件に紐づけ(手動は tools/links-manual.csv、外すときは tools/links-ignore.txt)"));
+  box.append(mk("p", "sub", "ガイドのページ " + Object.keys(g).length + "件に紐づけ(手動は tools/links-manual.csv、外すときは tools/links-ignore.txt。[ガイド内リンク]は、ガイドのページにある公式リンクから自動で作ります)"));
   Object.keys(g).sort().forEach(t => {
     box.append(mk("div", "d add", t + "(公式ページ " + g[t].length + "件)"));
     g[t].forEach(u => {
-      const d = mk("div", "d", (m[u].manual ? "[手動] " : "[自動] ") + (m[u].title || "") + " " + u);
-      if (!m[u].manual) { const b = mk("button", "sec mini", "外す用にURLをコピー"); b.onclick = () => navigator.clipboard.writeText(u).then(() => { b.textContent = "コピーしました"; }); d.append(b); }
+      const v = m[u], tag = v.manual ? "[手動] " : (v.auto === "guide" ? "[ガイド内リンク] " : "[自動] ");
+      const d = mk("div", "d", tag + (v.sns ? "[SNS・巡回しません] " : "") + (v.title || "") + " " + u + ((v.also || []).length ? "(ほかに " + v.also.join("、") + " にもあります)" : ""));
+      if (!v.manual) { const b = mk("button", "sec mini", "外す用にURLをコピー"); b.onclick = () => navigator.clipboard.writeText(u).then(() => { b.textContent = "コピーしました"; }); d.append(b); }
       box.append(d);
     });
+  });
+}
+const csvCell = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+function renderCands(c) {  // 題名が似ている公式ページの候補(自動では紐づけない。確認して、手動で紐づける)
+  const box = $("cands"); if (!c) { box.append(mk("p", "sub", "まだありません(毎週日曜の全体チェックのあとに出ます)。")); return; }
+  box.firstChild.textContent = "紐づけ候補(" + c.length + "件)";
+  box.append(mk("p", "sub", "題名が似ている公式ページです。正しければ「CSVの1行をコピー」を押して、設定エディタの「手動の紐づけ」に貼り付けて保存します。違うものは、「外す用にURLをコピー」で、紐づけを外す公式ページの欄に貼ります。"));
+  if (!c.length) box.append(mk("p", "sub", "候補はありません。"));
+  let last = "";
+  c.forEach(e => {
+    if (e.target !== last) { box.append(mk("div", "d add", e.name + "  " + e.target)); last = e.target; }
+    const d = mk("div", "d", (e.title || "") + "  " + e.url), b1 = mk("button", "", "CSVの1行をコピー"), b2 = mk("button", "sec mini", "外す用にURLをコピー");
+    b1.onclick = () => navigator.clipboard.writeText(e.target + "," + e.url + "," + csvCell(e.name)).then(() => { b1.textContent = "コピーしました"; });
+    b2.onclick = () => navigator.clipboard.writeText(e.url).then(() => { b2.textContent = "コピーしました"; });
+    d.append(b1, b2); box.append(d);
   });
 }
 function renderUnlinked(un, off) {
@@ -288,10 +305,10 @@ function renderUnlinked(un, off) {
 async function start() {
   show("app");
   try {
-    const [pend, log, links, unl, off, aud] = await Promise.all(["pending", "crawl-log", "links", "unlinked", "official-pages", "audit"].map(get));
+    const [pend, log, links, unl, off, aud, cands] = await Promise.all(["pending", "crawl-log", "links", "unlinked", "official-pages", "audit", "link-candidates"].map(get));
     renderLast(log); renderAudit(aud); OOF = log && log.length && log[log.length - 1].out_of_focus !== undefined ? log[log.length - 1].out_of_focus : null;
     if (pend === null) { $("status").textContent = "データが見つかりません。リポジトリ名と、最初の実行が済んでいるかを確認してください。"; return; }
-    renderPending(pend); renderLog(log); renderLinks(links); renderUnlinked(unl, off);
+    renderPending(pend); renderLog(log); renderLinks(links); renderCands(cands); renderUnlinked(unl, off);
   } catch (e) { $("status").textContent = e.message; $("status").className = "err"; }
 }
 $("saveBtn").onclick = async () => {
