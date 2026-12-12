@@ -716,7 +716,7 @@ header nav > ul > .dropdown:nth-last-child(-n+2) > .dropdown-menu {
 .gourmet-category,
 .stay-category {
   margin-bottom: 90px;
-  scroll-margin-top: 67px; /* PCヘッダー高さ(64px)＋H2との余白3px */
+  scroll-margin-top: 69px; /* PCヘッダー高さ(64px)＋H2との余白5px */
 }
 
 
@@ -1277,7 +1277,7 @@ footer p {
   .gourmet-category,
   .stay-category,
   .spot-category {
-    scroll-margin-top: 67px; /* ヘッダー(64px)＋H2との余白3px */
+    scroll-margin-top: 69px; /* ヘッダー(64px)＋H2との余白5px */
   }
 
   .parking-map,
@@ -2251,4 +2251,44 @@ h2.section-title {
 
 #faq a:hover {
   text-decoration: underline;
+}
+
+
+/* ヘッダーのロゴが2行になる幅（600px以下）：本文の左右余白をヘッダー（10px）に合わせる */
+@media (max-width: 600px) {
+  .spot-main,
+  .spot-detail-main,
+  .parking-main,
+  .toilet-main,
+  .gourmet-main,
+  .stay-main {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .spot-container,
+  .stay-container,
+  .gourmet-container,
+  .parking-container,
+  .toilet-container,
+  .model-course-container,
+  .contact-container,
+  .spot-detail-container {
+    width: calc(100% - 20px);
+  }
+
+  .catch,
+  .about,
+  .top-map,
+  .news,
+  .site-about,
+  .lead {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .info-row-container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 }
